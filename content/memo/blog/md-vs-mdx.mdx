@@ -1,0 +1,224 @@
+---
+title: 'MD 블로그와 MDX 블로그의 차이'
+date: 2026/12/12
+tags: [Memo, 블로그, MDX]
+---
+
+import { Callout } from 'nextra/components'
+
+## 1. 들어가며
+
+블로그를 여러 번 옮겨 다니면서(티스토리 → jekyll → velog → hexo → nextra) 글은 늘 마크다운으로 써 왔다.
+그런데 nextra로 넘어오면서 확장자가 `.md`에서 `.mdx`로 바뀌었다.
+겉보기엔 똑같이 `#`, `-`, 코드블록으로 쓰는데, 무엇이 달라졌고 무엇을 조심해야 하는지 정리해 본다.
+
+한 줄로 요약하면 이렇다.
+
+- **MD 블로그** : 마크다운 → HTML로 바꿔서 보여주는 **문서**
+- **MDX 블로그** : 마크다운 + JSX → React 컴포넌트로 바꿔서 보여주는 **작은 앱**
+
+---
+
+## 2. MD(Markdown)란?
+
+- 2004년 존 그루버(John Gruber)가 만든 경량 마크업 언어
+- "읽기 쉬운 텍스트"를 HTML로 변환하는 것이 목적
+- 지금은 [CommonMark](https://commonmark.org/), [GFM(GitHub Flavored Markdown)](https://github.github.com/gfm/) 같은 표준/확장이 널리 쓰인다.
+
+```md
+# 제목
+
+**굵게**, _기울임_, [링크](https://example.com)
+
+- 목록 1
+- 목록 2
+```
+
+### 2.1 MD 블로그의 동작 방식
+
+```txt
+글.md  →  (marked, markdown-it, remark 등 파서)  →  HTML  →  테마(템플릿)에 끼워 넣기
+```
+
+- jekyll, hexo, hugo, velog, GitHub README 등이 대표적인 MD 기반 환경이다.
+- 글은 **순수한 데이터(텍스트)** 이고, 화면 꾸미기는 전부 테마(템플릿)가 담당한다.
+- 글 안에서 할 수 있는 건 마크다운 문법 + (허용된다면) 약간의 raw HTML 정도다.
+
+---
+
+## 3. MDX란?
+
+- **Markdown + JSX**
+- 마크다운 문서 안에서 `import`, `export`, JSX 컴포넌트, JS 표현식(`{}`)을 쓸 수 있게 만든 포맷
+- 공식 문서 : [mdxjs.com](https://mdxjs.com/)
+
+```mdx
+import { Callout } from 'nextra/components'
+import Chart from '../components/Chart'
+
+export const year = 2026
+
+# 제목
+
+일반 마크다운도 **그대로** 쓸 수 있다.
+
+<Callout type="info">이건 React 컴포넌트다.</Callout>
+
+<Chart data={[1, 2, 3]} />
+
+올해는 {year}년이다.
+```
+
+### 3.1 MDX 블로그의 동작 방식
+
+```txt
+글.mdx  →  remark(마크다운 AST)  →  rehype(HTML AST)  →  JSX/JS 코드로 컴파일  →  React 컴포넌트로 렌더링
+```
+
+- MDX 파일은 컴파일되면 **하나의 React 컴포넌트**가 된다.
+- 그래서 Next.js, Gatsby, Astro, Docusaurus, Nextra 같은 React(또는 JSX 지원) 기반 프레임워크와 함께 쓴다.
+- 이 블로그도 Next.js + Nextra 4 + MDX 조합이다.
+
+---
+
+## 4. 실제로 써 보기
+
+말로만 하면 감이 잘 안 오니, 지금 이 글(MDX)에서 바로 컴포넌트를 써 보면,
+
+<Callout type="info">
+  이 박스는 마크다운 문법이 아니라 `nextra/components`에서 import한 `Callout` 컴포넌트다.
+  MD 블로그였다면 그냥 텍스트로 찍히거나, 테마 전용 문법을 따로 배워야 했을 것이다.
+</Callout>
+
+<Callout type="warning">
+  같은 컴포넌트에 `type`이라는 props만 바꿔서 경고 박스로도 쓸 수 있다.
+</Callout>
+
+이 글의 맨 위에는 아래 한 줄이 들어 있다.
+
+```mdx
+import { Callout } from 'nextra/components'
+```
+
+---
+
+## 5. MD vs MDX 한눈에 비교
+
+| 항목            | MD                                     | MDX                                                  |
+| --------------- | -------------------------------------- | ---------------------------------------------------- |
+| 확장자          | `.md`                                  | `.mdx`                                               |
+| 본질            | 텍스트 문서                            | JSX가 섞인 문서 → React 컴포넌트                     |
+| 변환 결과       | HTML 문자열                            | JS(React) 코드                                       |
+| 컴포넌트 사용   | ❌ (raw HTML 정도)                      | ✅ `import` 후 JSX로 사용                             |
+| JS 표현식       | ❌                                      | ✅ `{}` 안에 JS 사용, `export`로 변수 선언             |
+| 인터랙션        | 거의 불가능 (별도 스크립트 필요)        | 카운터, 탭, 차트, 데모 등 React 상태로 구현 가능     |
+| 문법 엄격함     | 느슨함 (틀려도 대충 렌더링됨)          | 엄격함 (JSX 파싱 실패 시 **빌드 에러**)               |
+| 호환성          | GitHub, 노션, 대부분의 에디터/플랫폼   | MDX를 지원하는 빌드 환경에서만 제대로 렌더링         |
+| 이식성          | 매우 높음 (어디로든 옮기기 쉬움)        | 낮음 (컴포넌트가 프로젝트에 묶임)                     |
+| 빌드 속도       | 빠름                                   | 상대적으로 느림 (JS 컴파일 과정이 추가)              |
+| 진입 장벽       | 낮음                                   | React/JSX를 알아야 제대로 활용 가능                  |
+| 대표 환경       | jekyll, hexo, hugo, velog, GitHub      | Next.js, Nextra, Gatsby, Astro, Docusaurus           |
+
+---
+
+## 6. MDX를 쓰면서 자주 만나는 함정
+
+MD에서는 아무 문제 없던 문장이 MDX에선 **빌드 에러**가 되는 경우가 있다.
+MDX는 본문을 JSX로 해석하기 때문이다.
+
+### 6.1 꺾쇠괄호 `<`
+
+```mdx
+a <b 는 성립한다.      ← ❌ <b 를 태그 시작으로 인식
+a &lt; b 는 성립한다.  ← ✅ HTML 엔티티 사용
+`a < b` 는 성립한다.   ← ✅ 인라인 코드로 감싸기
+```
+
+### 6.2 중괄호 `{}`
+
+```mdx
+객체는 {key: value} 형태다.     ← ❌ JS 표현식으로 해석
+객체는 `{key: value}` 형태다.   ← ✅ 인라인 코드로 감싸기
+객체는 \{key: value\} 형태다.   ← ✅ 이스케이프
+```
+
+### 6.3 HTML 주석과 속성
+
+```mdx
+<!-- 주석 -->           ← ❌ MDX 2 이상에서는 HTML 주석 미지원
+{/* 주석 */}            ← ✅ JSX 주석 사용
+
+<div class="box">       ← ⚠️ JSX이므로 className 을 써야 한다
+<div className="box">   ← ✅
+<img src="a.png">       ← ❌ 닫는 태그 필요
+<img src="a.png" />     ← ✅
+```
+
+### 6.4 컴포넌트 안의 마크다운
+
+JSX 태그 바로 안쪽에 마크다운을 쓸 땐 **빈 줄**이 있어야 마크다운으로 파싱된다.
+
+```mdx
+<Callout>
+**굵게**가 안 될 수도 있다.
+</Callout>
+
+<Callout>
+
+**빈 줄을 넣으면** 마크다운으로 잘 렌더링된다.
+
+</Callout>
+```
+
+<Callout type="error">
+  가장 흔한 실수는 다른 곳(노션, velog 등)에서 쓴 MD 글을 그대로 `.mdx`로 복사해 오는 것이다.
+  본문 속 `<`, `{`, HTML 주석 때문에 빌드가 깨지기 쉬우니, 옮긴 뒤엔 꼭 로컬에서 빌드해 보자.
+</Callout>
+
+---
+
+## 7. 어떤 걸 골라야 할까?
+
+### 7.1 MD 블로그가 어울리는 경우
+
+- 글쓰기 자체에 집중하고 싶을 때
+- 플랫폼(velog, 티스토리, GitHub 등)을 자주 옮길 수 있을 때
+- 개발 지식이 많지 않거나, 블로그를 코드로 관리하고 싶지 않을 때
+- TIL, 일기처럼 텍스트 위주의 글이 대부분일 때
+
+### 7.2 MDX 블로그가 어울리는 경우
+
+- React/JSX에 익숙하고, 블로그도 하나의 프로젝트처럼 가꾸고 싶을 때
+- 글 안에 **동작하는 예제**(데모, 차트, 플레이그라운드, 탭)를 넣고 싶을 때
+- Callout, 카드, 커스텀 코드블록처럼 **반복되는 UI를 컴포넌트로 재사용**하고 싶을 때
+- 기술 문서/튜토리얼처럼 구조가 복잡한 글을 많이 쓸 때
+
+### 7.3 내 선택
+
+나는 MDX(Nextra)를 쓰고 있다.
+
+- Callout, Code Hike 코드블록 같은 컴포넌트를 글마다 손쉽게 가져다 쓸 수 있고,
+- 사이드바(`_meta.js`), 태그, 검색 같은 기능도 코드로 직접 손볼 수 있기 때문이다.
+
+대신 위의 함정들 때문에 빌드가 깨진 적도 꽤 있어서, **"본문에 `<`와 `{`가 나오면 일단 백틱으로 감싼다"** 는 습관이 생겼다.
+그리고 대부분의 글은 사실상 순수 마크다운으로 쓰고, 꼭 필요할 때만 컴포넌트를 꺼내 쓰는 편이다.
+MDX는 MD의 상위 호환에 가깝기 때문에, 이렇게 써도 전혀 문제없다.
+
+---
+
+## 8. 정리
+
+- **MD** = 텍스트를 HTML로 바꾸는 **문서 포맷**. 단순하고, 어디서나 통하고, 이식성이 좋다.
+- **MDX** = 마크다운 안에서 JSX/컴포넌트/JS를 쓸 수 있는 포맷. 결과물이 **React 컴포넌트**라 표현력이 훨씬 크다.
+- 대신 MDX는 문법이 엄격하고(`<`, `{`, 주석, `className`), 특정 빌드 환경에 묶인다.
+- 글만 쓰고 싶으면 MD, 블로그를 "만들면서" 쓰고 싶으면 MDX.
+
+---
+
+## 참고
+
+- [Markdown Guide](https://www.markdownguide.org/)
+- [CommonMark](https://commonmark.org/)
+- [MDX 공식 문서](https://mdxjs.com/)
+- [MDX - Troubleshooting](https://mdxjs.com/docs/troubleshooting-mdx/)
+- [Nextra 공식 문서](https://nextra.site/)
