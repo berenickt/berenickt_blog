@@ -46,6 +46,24 @@ const navbar = (
 
 const footer = <SiteFooter />
 
+// 사이드바용 pageMap 은 모든 페이지(HTML·RSC)에 통째로 실리므로,
+// 테마/Nextra 가 실제로 읽는 frontMatter 필드만 남겨 페이지 용량을 줄인다.
+// (날짜·태그·filePath 등은 전체 글/태그 페이지가 getPageMap() 을 따로 불러 사용)
+const SIDEBAR_FRONT_MATTER_KEYS = ['title', 'sidebarTitle', 'asIndexPage', 'icon', 'display', 'theme']
+
+function slimPageMap<T>(items: T[]): T[] {
+  return items.map((item: any) => {
+    const next = { ...item }
+    if (item.frontMatter) {
+      next.frontMatter = Object.fromEntries(
+        SIDEBAR_FRONT_MATTER_KEYS.filter(k => k in item.frontMatter).map(k => [k, item.frontMatter[k]]),
+      )
+    }
+    if (Array.isArray(item.children)) next.children = slimPageMap(item.children)
+    return next
+  })
+}
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang='ko' dir='ltr' suppressHydrationWarning className={jetbrainsMono.variable}>
@@ -65,7 +83,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Layout
           navbar={navbar}
           footer={footer}
-          pageMap={await getPageMap()}
+          pageMap={slimPageMap(await getPageMap())}
           search={<Search placeholder='검색어를 입력해주세요.' />}
           // 이전/다음 글 링크 대신 글 하단에 같은 분류의 글 그리드를 보여준다 (components/related-posts.tsx)
           navigation={false}
