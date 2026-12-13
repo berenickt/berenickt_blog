@@ -589,6 +589,19 @@ html.dark .nextra-toc li > a:not([class*='x:ms-']):not([class*='text-primary']) 
   border-inline-start: 1px solid #e5e7eb;
   font-size: 0.75rem;
 }
+/* 단계별 들여쓰기: ###(x:ms-3) → ####(x:ms-6) → #####(x:ms-9) → ######(x:ms-12) 로 한 칸씩 더 들어간다 */
+.nextra-toc li > a[class*='x:ms-6'] {
+  margin-inline-start: 1rem;
+  font-size: 0.6875rem;
+}
+.nextra-toc li > a[class*='x:ms-9'] {
+  margin-inline-start: 1.75rem;
+  font-size: 0.6875rem;
+}
+.nextra-toc li > a[class*='x:ms-12'] {
+  margin-inline-start: 2.5rem;
+  font-size: 0.6875rem;
+}
 .nextra-toc li:has(> a[class*='x:ms-']) {
   margin-block: 0;
   padding-block: 0.2rem;
